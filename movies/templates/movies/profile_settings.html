@@ -1,0 +1,120 @@
+{% extends "movies/base.html" %}
+{% block title %}Profile Settings{% endblock %}
+
+{% block content %}
+
+<style>
+.profile-wrapper{
+  max-width:520px;
+  margin:50px auto;
+}
+
+.profile-card{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:18px;
+  padding:26px;
+  margin-bottom:22px;
+}
+
+.profile-card h3{
+  margin-top:0;
+  margin-bottom:16px;
+  color:#e50914;
+}
+
+.profile-info p{
+  margin:6px 0;
+  color:rgba(255,255,255,.85);
+  font-size:14px;
+}
+
+.profile-img{
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  object-fit:cover;
+  border:3px solid #e50914;
+  margin-top:10px;
+}
+
+form{
+  display:grid;
+  gap:14px;
+}
+
+.btn-save{
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  background:#e50914;
+  color:white;
+  font-weight:600;
+  cursor:pointer;
+  transition:.2s;
+}
+.btn-save:hover{
+  opacity:.85;
+}
+</style>
+
+<div class="profile-wrapper">
+
+  <!-- CURRENT DETAILS -->
+  <div class="profile-card">
+    <h3>My Profile</h3>
+
+    <div class="profile-info">
+      <p><b>Name:</b> {{ user.first_name }} {{ user.last_name }}</p>
+      <p><b>Username:</b> {{ user.username }}</p>
+      <p><b>Email:</b> {{ user.email }}</p>
+      <p><b>Age:</b> {{ profile.age|default:"Not set" }}</p>
+      <p><b>Address:</b> {{ profile.address|default:"Not set" }}</p>
+    </div>
+
+    {% if profile.photo %}
+      <img src="{{ profile.photo.url }}" class="profile-img">
+    {% endif %}
+  </div>
+
+  <!-- MESSAGES -->
+  {% if messages %}
+    {% for message in messages %}
+      <div class="profile-card" style="padding:12px;font-size:14px;">
+        {{ message }}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- EDIT PROFILE -->
+  <div class="profile-card">
+    <h3>Edit Profile</h3>
+
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_profile">
+
+      {{ uform.as_p }}
+      {{ pform.as_p }}
+
+      <button type="submit" class="btn-save">Save Changes</button>
+    </form>
+  </div>
+
+  <!-- CHANGE PASSWORD -->
+  <div class="profile-card">
+    <h3>Change Password</h3>
+
+    <form method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="change_password">
+
+      {{ pass_form.as_p }}
+
+      <button type="submit" class="btn-save">Update Password</button>
+    </form>
+  </div>
+
+</div>
+
+{% endblock %}

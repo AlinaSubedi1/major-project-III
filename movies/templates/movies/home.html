@@ -1,0 +1,477 @@
+{% extends 'movies/base.html' %}
+{% load static %}
+{% block title %}Welcome{% endblock %}
+
+{% block content %}
+
+<style>
+  /* ---------- smooth reveal on load ---------- */
+  .reveal{
+    opacity:0;
+    transform: translateY(14px);
+    transition: opacity .55s ease, transform .55s ease;
+    will-change: opacity, transform;
+  }
+  .reveal.show{
+    opacity:1;
+    transform: translateY(0);
+  }
+  .d1{ transition-delay:.05s; }
+  .d2{ transition-delay:.12s; }
+  .d3{ transition-delay:.20s; }
+  .d4{ transition-delay:.28s; }
+
+  /* ---------- page styles (your existing) ---------- */
+  .hero{
+    margin-top:30px;
+    padding:26px;
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:18px;
+    background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    display:block;
+  }
+  .hero h1{
+    margin:0 0 10px;
+    color:#e50914;
+    font-size:42px;
+    text-transform:capitalize;
+  }
+  .hero p{
+    margin:0 0 16px;
+    color:rgba(255,255,255,.8);
+    line-height:1.6;
+    max-width:70ch;
+  }
+
+  .cards{
+    margin-top:18px;
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap:14px;
+  }
+  .card{
+    padding:16px;
+    border-radius:16px;
+    border:1px solid rgba(255,255,255,.08);
+    background:rgba(255,255,255,.03);
+  }
+  .card h4{margin:8px 0 6px;}
+  .card p{margin:0;color:rgba(255,255,255,.75);line-height:1.6;font-size:14px;}
+  .icon{
+    width:40px;height:40px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(229,9,20,.10);
+    border:1px solid rgba(229,9,20,.25);
+    font-size:18px;
+  }
+
+  .media{
+    margin-top:18px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+  .media-box{
+    border-radius:16px;
+    border:1px solid rgba(255,255,255,.08);
+    background:rgba(255,255,255,.03);
+    padding:16px;
+  }
+  .cap{
+    margin-top:10px;
+    color:rgba(255,255,255,.75);
+    font-size:13.5px;
+  }
+
+  .select-dark{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);
+    background:#0b0b0b;
+    color:white;
+  }
+
+  .link-like{
+    display:inline-block;
+    margin-top:10px;
+    color:rgba(255,255,255,.75);
+    text-decoration:underline;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .link-like:hover{color:white;}
+
+  .dob-row{
+    display:grid;
+    grid-template-columns: 1fr 1.4fr 1.2fr;
+    gap:10px;
+    margin-top:10px;
+  }
+  .dob-row select{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);
+    background:#0b0b0b;
+    color:white;
+  }
+
+  /* ---------- age preview animation ---------- */
+  .age-preview{
+    margin-top:8px;
+    color:rgba(255,255,255,.82);
+    font-size:13px;
+  }
+  .pulse{
+    animation: pulseGlow .45s ease;
+  }
+  @keyframes pulseGlow{
+    0%{ transform: scale(1); }
+    50%{ transform: scale(1.02); }
+    100%{ transform: scale(1); }
+  }
+
+  @media(max-width:900px){
+    .cards{grid-template-columns:1fr;}
+    .media{grid-template-columns:1fr;}
+    .hero h1{font-size:34px;}
+    .dob-row{grid-template-columns:1fr;}
+  }
+</style>
+
+<div class="hero reveal d1">
+  <div>
+    {% if user.is_authenticated %}
+      <h1>Welcome {{ user.first_name }}!</h1>
+      <p>Browse movies and get recommendations based on your interests.</p>
+      <button class="btn-red" onclick="browseMovies()">Browse Movies</button>
+    {% else %}
+      <h1>Welcome to MovieFinder!</h1>
+      <p>Login or create an account to browse movies and get recommendations.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-red" onclick="showLogin()">Login</button>
+        <button class="btn-red" onclick="showRegister()">Register</button>
+        <button class="btn-red" onclick="browseMovies()">Browse Movies</button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cards reveal d2">
+  <div class="card">
+    <div class="icon">🎭</div>
+    <h4>Genres</h4>
+    <p>Explore action, romance, comedy, thriller and more.</p>
+  </div>
+  <div class="card">
+    <div class="icon">✨</div>
+    <h4>Recommendations</h4>
+    <p>Personalized suggestions based on your interest & activity.</p>
+  </div>
+</div>
+
+<div class="media reveal d3">
+
+  <div class="media-box">
+    <h3 style="margin-top:0;">🔥 Trending Movies</h3>
+    <ul style="line-height:1.8; padding-left:18px; color:rgba(255,255,255,.8);">
+      <li>Inception</li>
+      <li>Interstellar</li>
+      <li>The Dark Knight</li>
+      <li>Avengers: Endgame</li>
+    </ul>
+    <div class="cap">Popular movies users are watching right now.</div>
+  </div>
+
+  <div class="media-box">
+    <h3 style="margin-top:0;">✨ Recommended For You</h3>
+
+    {% if user.is_authenticated %}
+      <p style="color:rgba(255,255,255,.8); margin-bottom:10px;">
+        Select a genre (saved automatically):
+      </p>
+
+      <select id="homeGenreSelect" class="select-dark">
+        {% for g in genre_options %}
+          <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>{{ g|title }}</option>
+        {% endfor %}
+      </select>
+
+      <div style="margin-top:10px; color:rgba(255,255,255,.8);">
+        Current selection:
+        <strong style="color:#e50914;">{{ selected_genre|title }}</strong>
+      </div>
+
+      <div id="genreSavedMsg" class="cap" style="margin-top:8px;"></div>
+
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-red" type="button" onclick="goToRecommendations()">
+          View Recommendations
+        </button>
+      </div>
+    {% else %}
+      <p style="color:rgba(255,255,255,.6);">Login to see personalized recommendations.</p>
+    {% endif %}
+
+    <div class="cap">Recommendations improve as you explore.</div>
+  </div>
+
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="loginModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('loginModal')">&times;</span>
+    <h3>Login</h3>
+    <form method="POST" action="{% url 'movies:login_register' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="login">
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="password" name="password" placeholder="Password" required>
+      <button class="submit-btn" type="submit">Login</button>
+      <div class="link-like" onclick="openForgotPassword()">Forgot password?</div>
+    </form>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div id="registerModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('registerModal')">&times;</span>
+    <h3>Register</h3>
+
+    <form method="POST" action="{% url 'movies:login_register' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="register">
+
+      <input name="full_name" placeholder="Full Name" required>
+
+      <div style="margin-top:10px; color:rgba(255,255,255,.8); font-size:13px;">
+        Age (Date of Birth)
+      </div>
+
+      <div class="dob-row">
+        <select id="dobDay" required>
+          <option value="" disabled selected>Day</option>
+        </select>
+
+        <select id="dobMonth" required>
+          <option value="" disabled selected>Month</option>
+        </select>
+
+        <select id="dobYear" required>
+          <option value="" disabled selected>Year</option>
+        </select>
+      </div>
+
+      <input type="hidden" name="age" id="ageHidden" value="">
+      <div id="agePreview" class="age-preview"></div>
+
+      <input name="address" placeholder="Address">
+
+      <select name="interest" class="select-dark">
+        <option value="" disabled selected>Favorite Movie Genres</option>
+        <option value="action">Action</option>
+        <option value="romantic">Romantic</option>
+        <option value="thriller">Thriller</option>
+        <option value="comedy">Comedy</option>
+        <option value="horror">Horror</option>
+        <option value="drama">Drama</option>
+        <option value="animation">Animation</option>
+      </select>
+
+      <input name="email" placeholder="Email" required>
+      <input type="password" name="password" placeholder="Password" required>
+      <button class="submit-btn" type="submit">Register</button>
+    </form>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD MODAL -->
+<div id="forgotModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('forgotModal')">&times;</span>
+    <h3>Reset Password</h3>
+
+    <form method="POST" action="{% url 'movies:forgot_password' %}">
+      {% csrf_token %}
+      <input type="email" name="email" placeholder="Enter your registered email" required>
+      <input type="password" name="new_password" placeholder="New password" required>
+      <button class="submit-btn" type="submit">Set New Password</button>
+
+      <div class="cap" style="margin-top:10px;">
+        Demo reset (no OTP). In real apps, verify email/OTP.
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function showLogin(){ document.getElementById('loginModal').style.display='flex'; }
+function showRegister(){ document.getElementById('registerModal').style.display='flex'; }
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+
+function openForgotPassword(){
+  closeModal('loginModal');
+  document.getElementById('forgotModal').style.display='flex';
+}
+
+function browseMovies(){
+  {% if user.is_authenticated %}
+    window.location.href = "{% url 'movies:browse' %}";
+  {% else %}
+    alert("You must login to browse movies");
+  {% endif %}
+}
+
+window.onclick = function(e){
+  if(e.target==document.getElementById('loginModal')) closeModal('loginModal');
+  if(e.target==document.getElementById('registerModal')) closeModal('registerModal');
+  if(e.target==document.getElementById('forgotModal')) closeModal('forgotModal');
+};
+
+// ✅ smooth reveal on page load
+window.addEventListener("load", () => {
+  document.querySelectorAll(".reveal").forEach(el => {
+    requestAnimationFrame(() => el.classList.add("show"));
+  });
+});
+
+// ✅ FIXED: Save genre first, then go to recommendations
+async function goToRecommendations(){
+  if(genreSelect){
+    await saveGenreNow(genreSelect.value);
+  }
+  window.location.href = "{% url 'movies:recommendations' %}?mode=recommended";
+}
+
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== "") {
+    const cookies = document.cookie.split(";");
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + "=")) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+const genreSelect = document.getElementById("homeGenreSelect");
+const msg = document.getElementById("genreSavedMsg");
+
+// ✅ one function: used by dropdown change AND button click
+async function saveGenreNow(genre){
+  if(!genreSelect) return {ok:false};
+  msg.innerText = "Saving your selection...";
+
+  const csrftoken = getCookie("csrftoken");
+  const formData = new FormData();
+  formData.append("genre", genre);
+
+  const res = await fetch("{% url 'movies:set_genre' %}", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "X-CSRFToken": csrftoken,
+      "X-Requested-With": "XMLHttpRequest"
+    },
+    body: formData
+  });
+
+  let data = {};
+  try { data = await res.json(); } catch(e) {}
+
+  if(res.ok && data.ok){
+    msg.innerText = "✅ Saved: " + data.genre;
+    return {ok:true, genre:data.genre};
+  }else{
+    msg.innerText = "❌ Not saved: " + (data.error || "Try again.");
+    return {ok:false};
+  }
+}
+
+// ✅ save instantly when user changes dropdown
+if (genreSelect) {
+  genreSelect.addEventListener("change", async function () {
+    await saveGenreNow(this.value);
+  });
+}
+
+(function initDOB(){
+  const day = document.getElementById("dobDay");
+  const month = document.getElementById("dobMonth");
+  const year = document.getElementById("dobYear");
+  const ageHidden = document.getElementById("ageHidden");
+  const agePreview = document.getElementById("agePreview");
+
+  if(!day || !month || !year || !ageHidden) return;
+
+  for(let d=1; d<=31; d++){
+    const opt=document.createElement("option");
+    opt.value=String(d);
+    opt.textContent=String(d);
+    day.appendChild(opt);
+  }
+
+  const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  months.forEach((m,i)=>{
+    const opt=document.createElement("option");
+    opt.value=String(i+1);
+    opt.textContent=m;
+    month.appendChild(opt);
+  });
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  for(let y=currentYear; y>=1950; y--){
+    const opt=document.createElement("option");
+    opt.value=String(y);
+    opt.textContent=String(y);
+    year.appendChild(opt);
+  }
+
+  function calcAge(){
+    const dd = parseInt(day.value,10);
+    const mm = parseInt(month.value,10);
+    const yy = parseInt(year.value,10);
+
+    if(!dd || !mm || !yy){
+      ageHidden.value = "";
+      if(agePreview) agePreview.textContent = "";
+      return;
+    }
+
+    const dob = new Date(yy, mm-1, dd);
+    if(isNaN(dob.getTime())){
+      ageHidden.value = "";
+      if(agePreview) agePreview.textContent = "";
+      return;
+    }
+
+    let age = currentYear - yy;
+    const mDiff = (now.getMonth()+1) - mm;
+    if (mDiff < 0 || (mDiff === 0 && now.getDate() < dd)) age--;
+    if(age < 0) age = 0;
+
+    ageHidden.value = String(age);
+
+    if(agePreview){
+      agePreview.textContent = "Your age: " + age;
+      agePreview.classList.remove("pulse");
+      void agePreview.offsetWidth; // restart animation
+      agePreview.classList.add("pulse");
+    }
+  }
+
+  day.addEventListener("change", calcAge);
+  month.addEventListener("change", calcAge);
+  year.addEventListener("change", calcAge);
+})();
+</script>
+
+{% endblock %}

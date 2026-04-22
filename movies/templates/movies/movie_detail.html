@@ -1,0 +1,16 @@
+<h2>{{ movie.title }}</h2>
+
+{% if movie.poster %}
+<img src="{{ movie.poster.url }}" width="250">
+{% endif %}
+
+<p>{{ movie.description }}</p>
+
+{% if movie.video %}
+<video width="700" controls>
+    <source src="{{ movie.video.url }}" type="video/mp4">
+    Your browser does not support video.
+</video>
+{% else %}
+<p>No video available</p>
+{% endif %}

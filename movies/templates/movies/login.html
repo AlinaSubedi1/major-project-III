@@ -1,0 +1,33 @@
+{% extends "movies/base.html" %}
+{% block content %}
+
+<div style="display:flex; justify-content:center; gap:60px; margin-top:80px;">
+
+  <!-- LOGIN -->
+  <form method="POST" action="{% url 'movies:login' %}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="login">
+
+    <h2 style="color:red">Login</h2>
+    <input name="email" placeholder="Email" required><br><br>
+    <input name="password" type="password" placeholder="Password" required><br><br>
+    <button type="submit">Login</button>
+  </form>
+
+  <!-- REGISTER -->
+  <form method="POST" action="{% url 'movies:login' %}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="register">
+
+    <h2 style="color:red">Register</h2>
+    <input name="full_name" placeholder="Full Name" required><br><br>
+    <input name="age" type="number" placeholder="Age" required><br><br>
+    <input name="interest" placeholder="Interested Movies" required><br><br>
+    <input name="email" placeholder="Email" required><br><br>
+    <input name="password" type="password" placeholder="Password" required><br><br>
+    <button type="submit">Register</button>
+  </form>
+
+</div>
+
+{% endblock %}

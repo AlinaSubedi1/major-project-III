@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Admin Dashboard{% endblock %}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#0f1a2b;
+      --muted: rgba(255,255,255,.65);
+      --line: rgba(255,255,255,.08);
+      --accent:#4f46e5;
+    }
+    body{ background: #0b1220; color:#fff; }
+    .layout{ min-height:100vh; display:flex; }
+    .sidebar{
+      width:270px; background: rgba(15,26,43,.92);
+      border-right:1px solid var(--line);
+      padding:18px 14px;
+      position:sticky; top:0; height:100vh;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight:800; letter-spacing:.3px;
+      padding:10px 12px; border-radius:14px;
+      background: linear-gradient(180deg, rgba(79,70,229,.25), rgba(79,70,229,.06));
+      border:1px solid rgba(79,70,229,.25);
+      margin-bottom:16px;
+    }
+    .brand i{ color: #a5b4fc; font-size:20px; }
+    .navlink{
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; border-radius:12px;
+      color: rgba(255,255,255,.85); text-decoration:none;
+      border:1px solid transparent;
+    }
+    .navlink:hover{ background: rgba(255,255,255,.05); border-color: var(--line); }
+    .navlink.active{
+      background: rgba(79,70,229,.22);
+      border-color: rgba(79,70,229,.35);
+      color:#fff;
+    }
+    .side-title{ color: var(--muted); font-size:12px; margin:16px 12px 8px; text-transform:uppercase; letter-spacing:.12em; }
+    .content{ flex:1; padding:22px; }
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 16px; border:1px solid var(--line);
+      border-radius:16px; background: rgba(15,26,43,.55);
+      margin-bottom:18px;
+      backdrop-filter: blur(8px);
+    }
+    .chip{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      padding:8px 12px; border-radius:999px;
+      color: rgba(255,255,255,.8);
+      font-size:13px;
+    }
+    .cardx{
+      border:1px solid var(--line);
+      border-radius:18px;
+      background: rgba(15,26,43,.55);
+      backdrop-filter: blur(8px);
+    }
+    .stat{
+      padding:16px;
+      display:flex; gap:12px; align-items:center;
+    }
+    .stat .icon{
+      width:42px; height:42px; border-radius:14px;
+      background: rgba(79,70,229,.18);
+      border:1px solid rgba(79,70,229,.25);
+      display:flex; align-items:center; justify-content:center;
+      color:#a5b4fc;
+    }
+    .table-darkish{
+      --bs-table-bg: transparent;
+      --bs-table-color: rgba(255,255,255,.9);
+      --bs-table-border-color: var(--line);
+    }
+    .table-darkish th{ color: rgba(255,255,255,.7); font-weight:600; }
+    .muted{ color: rgba(255,255,255,.65); }
+  </style>
+</head>
+
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="bi bi-speedometer2"></i>
+      <div>
+        <div>Movie Admin</div>
+        <div class="muted" style="font-size:12px;">Custom Dashboard</div>
+      </div>
+    </div>
+
+    <div class="side-title">Main</div>
+    <a class="navlink {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+       href="{% url 'dashboard:home' %}">
+      <i class="bi bi-grid-1x2"></i> Dashboard
+    </a>
+
+    <a class="navlink {% if request.resolver_match.url_name == 'movies' %}active{% endif %}"
+       href="{% url 'dashboard:movies' %}">
+      <i class="bi bi-film"></i> Movies
+    </a>
+
+    <a class="navlink {% if request.resolver_match.url_name == 'users' %}active{% endif %}"
+       href="{% url 'dashboard:users' %}">
+      <i class="bi bi-people"></i> Users
+    </a>
+
+    <div class="side-title">Engagement</div>
+    <a class="navlink {% if request.resolver_match.url_name == 'engagement' %}active{% endif %}"
+       href="{% url 'dashboard:engagement' %}">
+      <i class="bi bi-activity"></i> User Engagement
+    </a>
+
+    <div class="side-title">Account</div>
+    <a class="navlink" href="{% url 'dashboard:logout' %}">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </a>
+  </aside>
+
+  <main class="content">
+    <div class="topbar">
+      <div>
+        <div style="font-weight:700;">{% block page_title %}Dashboard{% endblock %}</div>
+        <div class="muted" style="font-size:13px;">Manage movies and user activities</div>
+      </div>
+
+      <div class="d-flex gap-2 align-items-center">
+        <span class="chip"><i class="bi bi-person-circle me-2"></i>{{ request.user.username }}</span>
+        <a class="btn btn-sm btn-outline-light" href="{% url 'dashboard:logout' %}">Logout</a>
+      </div>
+    </div>
+
+    {% block content %}{% endblock %}
+  </main>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

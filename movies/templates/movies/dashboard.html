@@ -1,0 +1,13 @@
+{% extends 'movies/base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1>Welcome, {{ user.first_name }}!</h1>
+<br>
+<button class="btn-red" onclick="window.location.href='{% url 'movies:browse' %}'">Browse Movies</button>
+
+<div style="margin-top:50px; text-align:center;">
+    <h2>About Us</h2>
+    <p>Welcome to MovieFinder! Discover your favorite movies and get recommendations based on your interests.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,535 @@
+{% extends "movies/base.html" %}
+{% block title %}Movies{% endblock %}
+{% block content %}
+{% load movie_extras %}
+
+<form style="display:none;">{% csrf_token %}</form>
+
+<style>
+  .topbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px;}
+  .search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .search input{max-width:360px;}
+  .select{padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#0b0b0b;color:white;}
+
+  /* ✅ NEW discover row (top tabs) */
+  .discover{
+    margin-top:14px;border:1px solid rgba(255,255,255,.08);
+    background:rgba(255,255,255,.03);border-radius:16px;padding:14px;
+  }
+  .discover-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;}
+  .discover-tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .discover-row{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;}
+
+  .grid{margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .card{
+    border:1px solid rgba(255,255,255,.08);
+    background:rgba(255,255,255,.03);
+    border-radius:16px;
+    overflow:hidden;
+    position:relative;
+    transform: translateZ(0);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .card:hover{
+    transform: scale(1.04);
+    box-shadow: 0 18px 55px rgba(0,0,0,.45);
+    border-color: rgba(229,9,20,.55);
+    z-index: 20;
+  }
+
+  .poster{width:100%;height:220px;object-fit:cover;background:#111;display:block;pointer-events:none;}
+  .body{padding:12px;position:relative;z-index:2;}
+  .title{margin:0 0 6px;font-weight:800;}
+  .meta{color:rgba(255,255,255,.7);font-size:13px;margin-bottom:10px;line-height:1.4;}
+  .row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
+
+  .btn{
+    padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.10);
+    background:transparent;color:white;cursor:pointer;font-weight:700;position:relative;z-index:3;
+  }
+  .btn:hover{background:rgba(255,255,255,.06);}
+  .btn-primary{background:red;border:none;}
+  .btn-primary:hover{background:#b20710;}
+  .small{font-size:12px;color:rgba(255,255,255,.7);}
+
+  /* ⭐ golden stars */
+  .stars{display:flex;gap:6px;align-items:center;user-select:none;}
+  .star{
+    font-size:20px; line-height:1; cursor:pointer;
+    color: rgba(255,255,255,.28);
+    transition: transform .12s ease, color .12s ease, filter .12s ease;
+  }
+  .star:hover{ transform: scale(1.12); }
+  .star.on{
+    color:#f5c542;
+    filter: drop-shadow(0 2px 6px rgba(245,197,66,.35));
+  }
+
+  /* modal overlay */
+  .overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+    align-items:center;justify-content:center;z-index:200;padding:16px;
+  }
+  .modalbox{
+    width:min(920px,100%);
+    background:#0f0f10;border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;overflow:hidden;
+  }
+  .modalhead{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .modalhead h3{margin:0;font-size:16px;}
+  .closex{font-size:26px;cursor:pointer;color:#bbb;user-select:none;}
+  .closex:hover{color:white;}
+  .modalcontent{padding:14px;}
+  .frame{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;}
+
+  .trailer-actions{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center;}
+  .link-btn{
+    padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.10);
+    color:white;text-decoration:none;font-weight:700;
+  }
+  .link-btn:hover{background:rgba(255,255,255,.06);}
+
+  .toast{
+    position:fixed; right:18px; bottom:18px;background:rgba(15,15,16,.95);
+    border:1px solid rgba(255,255,255,.12);padding:10px 12px;border-radius:12px;color:white;
+    font-size:13px;display:none;z-index:999;
+  }
+  .inp{
+    width:100%;padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:#0b0b0b;color:white;margin-top:8px;
+  }
+
+  @media(max-width:1100px){ .grid{grid-template-columns:repeat(3,1fr);} }
+  @media(max-width:820px){ .grid{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:520px){ .grid{grid-template-columns:1fr;} }
+</style>
+
+<div class="topbar">
+  <h1 style="color:#e50914;margin:0;">Movies</h1>
+
+  <div class="search">
+    <form method="GET" action="{% url 'movies:browse' %}" style="display:flex;gap:10px;flex-wrap:wrap;">
+      <input name="q" placeholder="Search title / genre..." value="{{ q }}">
+      <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+
+    <select id="viewSelect" class="select">
+      <option value="trailers">Trailers</option>
+      <option value="details">Descriptions</option>
+    </select>
+  </div>
+</div>
+
+<!-- ✅ NEW: Top Rated / Most Watched / For You bar -->
+<div class="discover">
+  <div class="discover-head">
+    <div class="discover-tabs">
+      <button class="btn" type="button" onclick="loadDiscover('for_you')">✨ For You</button>
+      <button class="btn" type="button" onclick="loadDiscover('top_rated')">⭐ Top Rated</button>
+      <button class="btn" type="button" onclick="loadDiscover('most_watched')">👀 Most Watched</button>
+    </div>
+    <div class="small" id="discoverHint">Based on your interest and activity.</div>
+  </div>
+
+  <div class="discover-row" id="discoverRow"></div>
+</div>
+
+<div class="grid">
+{% for m in movies %}
+  <div class="card" id="movie-{{ m.id }}">
+    {% if m.poster_url %}
+      <img class="poster" src="{{ m.poster_url }}" alt="{{ m.title }}">
+    {% else %}
+      <div class="poster" style="display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.45);">No Poster</div>
+    {% endif %}
+
+    <div class="body">
+      <div class="row">
+        <div>
+          <div class="title">{{ m.title }}</div>
+          <div class="meta">{{ m.genres }}</div>
+        </div>
+        <div class="small">{{ m.avg_rating }}★</div>
+      </div>
+
+      <div class="view-trailers" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-primary" type="button"
+          onclick="saveWatch({{ m.id }}); openTrailer('{{ m.title|escapejs }}','{{ m.trailer_url|default:''|escapejs }}')">
+          ▶ Trailer
+        </button>
+
+        <!-- Favorite = Like -->
+        <button class="btn" type="button" id="favBtn-{{ m.id }}" onclick="toggleFavorite({{ m.id }})">
+          {% if m.id in liked_ids %}❤️ Favorited{% else %}🤍 Favorite{% endif %}
+        </button>
+      </div>
+
+      <div class="view-details" style="display:none;">
+        <div class="small" style="margin-bottom:10px;color:rgba(255,255,255,.78);">
+          {{ m.description|default:"No description available."|truncatechars:220 }}
+        </div>
+        <button class="btn" type="button"
+                onclick="openDetails('{{ m.title|escapejs }}','{{ m.description|default:''|escapejs }}')">
+          📄 Read more
+        </button>
+      </div>
+
+      <!-- ⭐ Rating -->
+      <div style="margin-top:12px;">
+        <div class="small" style="margin-bottom:6px;">Your Rating:</div>
+        <div class="stars"
+             data-mid="{{ m.id }}"
+             onmousemove="previewStars(event, {{ m.id }})"
+             onmouseleave="resetStars({{ m.id }})">
+          {% for i in "12345" %}
+            <span class="star {% if user_ratings and user_ratings|get_item:m.id >= forloop.counter %}on{% endif %}"
+                  data-value="{{ forloop.counter }}"
+                  onclick="rateMovie({{ m.id }}, {{ forloop.counter }}); event.stopPropagation();">★</span>
+          {% endfor %}
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+          <button class="btn" type="button" onclick="undoRating({{ m.id }}); event.stopPropagation();">UNDO RATING</button>
+          <span class="small" id="rateMsg-{{ m.id }}"></span>
+        </div>
+      </div>
+
+      <!-- Review -->
+      <div style="margin-top:10px;">
+        <input id="rev-{{ m.id }}" class="inp" placeholder="Write a short review..." />
+        <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn" type="button" onclick="postReview({{ m.id }}); event.stopPropagation();">Post</button>
+          <span class="small" id="revMsg-{{ m.id }}"></span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+{% empty %}
+  <p>No movies found.</p>
+{% endfor %}
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Trailer Modal -->
+<div id="trailerOverlay" class="overlay">
+  <div class="modalbox">
+    <div class="modalhead">
+      <h3 id="trailerTitle">Trailer</h3>
+      <div class="closex" onclick="closeTrailer()">×</div>
+    </div>
+    <div class="modalcontent">
+      <iframe id="trailerFrame" class="frame" src=""
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+      <div class="trailer-actions">
+        <a id="ytLink" class="link-btn" href="#" target="_blank" rel="noopener">Open on YouTube</a>
+        <span class="small">If embed is blocked, use the button above.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Details Modal -->
+<div id="detailsOverlay" class="overlay">
+  <div class="modalbox">
+    <div class="modalhead">
+      <h3 id="detailsTitle">Details</h3>
+      <div class="closex" onclick="closeDetails()">×</div>
+    </div>
+    <div class="modalcontent">
+      <div id="detailsText" style="color:rgba(255,255,255,.85);line-height:1.8;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== Backend data =====
+  const ACTION_URL = "{% url 'movies:movie_action_api' %}";
+  const DISCOVER_URL = "{% url 'movies:discover_api' %}";
+  const LIKED_SET = new Set([{% for mid in liked_ids %}{{ mid }},{% endfor %}]);
+
+  // movie_id -> stars
+  const USER_RATINGS = {
+    {% if user_ratings %}
+      {% for k,v in user_ratings.items %}
+        {{ k }}: {{ v }},
+      {% endfor %}
+    {% endif %}
+  };
+
+  function showToast(text){
+    const t = document.getElementById("toast");
+    t.innerText = text;
+    t.style.display = "block";
+    setTimeout(()=> t.style.display="none", 1500);
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + "=")) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  function getCSRFToken(){
+    const c = getCookie("csrftoken");
+    if (c) return c;
+    const inp = document.querySelector("input[name='csrfmiddlewaretoken']");
+    return (inp && inp.value) ? inp.value : "";
+  }
+
+  // ✅ NEW discover loader
+  function scrollToMovie(id){
+    const el = document.getElementById("movie-" + id);
+    if(el) el.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  async function loadDiscover(sort){
+    const row = document.getElementById("discoverRow");
+    const hint = document.getElementById("discoverHint");
+    row.innerHTML = `<span class="small">Loading...</span>`;
+
+    const res = await fetch(`${DISCOVER_URL}?sort=${encodeURIComponent(sort)}&limit=12`, { credentials:"same-origin" })
+      .catch(()=>null);
+    if(!res){ row.innerHTML = `<span class="small">❌ Failed</span>`; return; }
+
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok || !data.ok){ row.innerHTML = `<span class="small">❌ Failed</span>`; return; }
+
+    hint.innerText = (sort === "top_rated") ? "Highest rated by users"
+                  : (sort === "most_watched") ? "Most watched by users"
+                  : "Based on your interest and activity.";
+
+    row.innerHTML = (data.movies || []).slice(0,10).map(m => {
+      return `<button class="btn" type="button" onclick="scrollToMovie('${m.id}')">🎬 ${m.title}</button>`;
+    }).join("");
+  }
+
+  // initial
+  loadDiscover("for_you");
+
+  // view switch
+  const viewSelect = document.getElementById("viewSelect");
+  function setView(mode){
+    document.querySelectorAll(".view-trailers").forEach(el => el.style.display = (mode === "trailers" ? "flex" : "none"));
+    document.querySelectorAll(".view-details").forEach(el => el.style.display = (mode === "details" ? "block" : "none"));
+  }
+  viewSelect.addEventListener("change", (e) => setView(e.target.value));
+  setView("trailers");
+
+  function extractKey(url){
+    if(!url) return "";
+    if(url.includes("/embed/")) return url.split("/embed/")[1].split("?")[0];
+    if(url.includes("watch?v=")) return url.split("watch?v=")[1].split("&")[0];
+    if(url.includes("youtu.be/")) return url.split("youtu.be/")[1].split("?")[0];
+    return "";
+  }
+  function toNoCookieEmbed(url){
+    const key = extractKey(url);
+    if(!key) return url;
+    return `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0`;
+  }
+  function openTrailer(title, url){
+    url = (url || "").trim();
+    if(!url){ alert("Trailer not available."); return; }
+    const embed = toNoCookieEmbed(url);
+    const key = extractKey(url);
+
+    document.getElementById("trailerTitle").innerText = title + " — Trailer";
+    document.getElementById("trailerFrame").src = embed;
+    document.getElementById("ytLink").href = key ? ("https://www.youtube.com/watch?v=" + key) : "https://www.youtube.com";
+    document.getElementById("trailerOverlay").style.display = "flex";
+  }
+  function closeTrailer(){
+    document.getElementById("trailerFrame").src = "";
+    document.getElementById("ytLink").href = "#";
+    document.getElementById("trailerOverlay").style.display = "none";
+  }
+  function openDetails(title, text){
+    document.getElementById("detailsTitle").innerText = title + " — Description";
+    document.getElementById("detailsText").innerText = text || "No description available.";
+    document.getElementById("detailsOverlay").style.display = "flex";
+  }
+  function closeDetails(){
+    document.getElementById("detailsOverlay").style.display = "none";
+  }
+
+  function syncFavButton(movieId){
+    const btn = document.getElementById(`favBtn-${movieId}`);
+    if(!btn) return;
+    btn.innerText = LIKED_SET.has(Number(movieId)) ? "❤️ Favorited" : "🤍 Favorite";
+  }
+
+  async function toggleFavorite(movieId){
+    const csrftoken = getCSRFToken();
+    const currentlyLiked = LIKED_SET.has(Number(movieId));
+
+    const formData = new FormData();
+    formData.append("action", currentlyLiked ? "unlike" : "like");
+    formData.append("movie_id", String(movieId));
+
+    const res = await fetch(ACTION_URL, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest" },
+      body: formData
+    });
+
+    const data = await res.json().catch(()=> ({}));
+    if(res.ok && data.ok){
+      if(data.liked) LIKED_SET.add(Number(movieId));
+      else LIKED_SET.delete(Number(movieId));
+      syncFavButton(movieId);
+      showToast(data.liked ? "Favorited" : "Unfavorited");
+      loadDiscover("for_you"); // ✅ refresh For You
+    }else{
+      showToast(data.error || `Favorite failed (${res.status})`);
+    }
+  }
+
+  // ⭐ star hover preview
+  function previewStars(ev, movieId){
+    const t = ev.target;
+    if(!t.classList || !t.classList.contains("star")) return;
+    const v = Number(t.dataset.value);
+    const wrap = document.querySelector(`.stars[data-mid="${movieId}"]`);
+    if(!wrap) return;
+    wrap.querySelectorAll(".star").forEach(s=>{
+      const sv = Number(s.dataset.value);
+      s.classList.toggle("on", sv <= v);
+    });
+  }
+  function resetStars(movieId){
+    const rating = Number(USER_RATINGS[movieId] || 0);
+    const wrap = document.querySelector(`.stars[data-mid="${movieId}"]`);
+    if(!wrap) return;
+    wrap.querySelectorAll(".star").forEach(s=>{
+      const sv = Number(s.dataset.value);
+      s.classList.toggle("on", sv <= rating);
+    });
+  }
+
+  async function rateMovie(movieId, stars){
+    const csrftoken = getCSRFToken();
+    const formData = new FormData();
+    formData.append("action", "rate");
+    formData.append("movie_id", String(movieId));
+    formData.append("stars", String(stars));
+
+    const res = await fetch(ACTION_URL, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest" },
+      body: formData
+    });
+
+    const data = await res.json().catch(()=> ({}));
+    const msg = document.getElementById(`rateMsg-${movieId}`);
+    if(res.ok && data.ok){
+      USER_RATINGS[movieId] = stars;
+      resetStars(movieId);
+      if(msg) msg.innerText = `Saved: ${stars}★`;
+      showToast(`Rated ${stars}★`);
+      setTimeout(()=>{ if(msg) msg.innerText=""; }, 1400);
+      loadDiscover("for_you"); // ✅ refresh For You
+    }else{
+      if(msg) msg.innerText = data.error || `Failed (${res.status})`;
+    }
+  }
+
+  async function undoRating(movieId){
+    const csrftoken = getCSRFToken();
+    const formData = new FormData();
+    formData.append("action", "unrate");
+    formData.append("movie_id", String(movieId));
+
+    const res = await fetch(ACTION_URL, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest" },
+      body: formData
+    });
+
+    const data = await res.json().catch(()=> ({}));
+    const msg = document.getElementById(`rateMsg-${movieId}`);
+    if(res.ok && data.ok){
+      USER_RATINGS[movieId] = 0;
+      resetStars(movieId);
+      if(msg) msg.innerText = "Rating removed";
+      showToast("Rating removed");
+      setTimeout(()=>{ if(msg) msg.innerText=""; }, 1400);
+      loadDiscover("for_you"); // ✅ refresh For You
+    }else{
+      if(msg) msg.innerText = data.error || `Failed (${res.status})`;
+    }
+  }
+
+  async function postReview(movieId){
+    const inp = document.getElementById(`rev-${movieId}`);
+    const msg = document.getElementById(`revMsg-${movieId}`);
+    const text = (inp ? inp.value : "").trim();
+    if(!text){ if(msg) msg.innerText = "Write something"; return; }
+
+    if(msg) msg.innerText = "Posting...";
+    const csrftoken = getCSRFToken();
+
+    const formData = new FormData();
+    formData.append("action", "review");
+    formData.append("movie_id", String(movieId));
+    formData.append("review_text", text);
+
+    const res = await fetch(ACTION_URL, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest" },
+      body: formData
+    });
+
+    const data = await res.json().catch(()=> ({}));
+    if(res.ok && data.ok){
+      if(inp) inp.value = "";
+      if(msg) msg.innerText = data.sentiment || "✅ Posted";
+      showToast("Review posted");
+      setTimeout(()=> { if(msg) msg.innerText = ""; }, 1500);
+      loadDiscover("for_you"); // ✅ refresh For You
+    }else{
+      if(msg) msg.innerText = data.error || `❌ Failed (${res.status})`;
+    }
+  }
+
+  async function saveWatch(movieId){
+    const csrftoken = getCSRFToken();
+    const formData = new FormData();
+    formData.append("action", "watch");
+    formData.append("movie_id", String(movieId));
+
+    await fetch(ACTION_URL, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest" },
+      body: formData
+    }).catch(()=>{});
+
+    loadDiscover("for_you"); // ✅ refresh For You
+  }
+
+  window.addEventListener("click", function(e){
+    if(e.target === document.getElementById("trailerOverlay")) closeTrailer();
+    if(e.target === document.getElementById("detailsOverlay")) closeDetails();
+  });
+</script>
+
+{% endblock %}

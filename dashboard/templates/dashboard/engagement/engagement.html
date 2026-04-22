@@ -1,0 +1,111 @@
+{% extends "dashboard/base.html" %}
+{% block title %}User Engagement{% endblock %}
+{% block page_title %}User Engagement{% endblock %}
+
+{% block content %}
+<div class="cardx p-3">
+  <ul class="nav nav-pills mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabLikes" type="button" role="tab">
+        <i class="bi bi-heart me-1"></i> Likes
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabReviews" type="button" role="tab">
+        <i class="bi bi-chat-dots me-1"></i> Reviews
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabLogins" type="button" role="tab">
+        <i class="bi bi-box-arrow-in-right me-1"></i> Logins
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabNew" type="button" role="tab">
+        <i class="bi bi-person-plus me-1"></i> New Users
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+
+    <div class="tab-pane fade show active" id="tabLikes" role="tabpanel">
+      <div class="table-responsive">
+        <table class="table table-darkish table-hover align-middle">
+          <thead><tr><th>#</th><th>User</th><th>Movie</th></tr></thead>
+          <tbody>
+          {% for x in likes %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ x.user.username }}</td>
+              <td>{{ x.movie.title }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No likes found.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabReviews" role="tabpanel">
+      <div class="table-responsive">
+        <table class="table table-darkish table-hover align-middle">
+          <thead><tr><th>#</th><th>User</th><th>Movie</th><th>Review</th></tr></thead>
+          <tbody>
+          {% for x in reviews %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ x.user.username }}</td>
+              <td>{{ x.movie.title }}</td>
+              <td style="max-width:520px;">{{ x.review }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="muted">No reviews found.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabLogins" role="tabpanel">
+      <div class="table-responsive">
+        <table class="table table-darkish table-hover align-middle">
+          <thead><tr><th>#</th><th>User</th><th>Last Login</th></tr></thead>
+          <tbody>
+          {% for u in logins %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ u.username }}</td>
+              <td>{{ u.last_login }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No login data found.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabNew" role="tabpanel">
+      <div class="table-responsive">
+        <table class="table table-darkish table-hover align-middle">
+          <thead><tr><th>#</th><th>User</th><th>Date Joined</th></tr></thead>
+          <tbody>
+          {% for u in new_users %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ u.username }}</td>
+              <td>{{ u.date_joined }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No users found.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
